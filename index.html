@@ -413,10 +413,17 @@
   .fam-chip{ display:inline-block; margin:0 6px 6px 0; padding:6px 10px; background: rgba(255,255,255,.7); border:1px solid #cabf9c; border-radius:14px; font-family: var(--font-ui); font-size:12.5px; color: var(--ink); cursor:pointer; }
   .fam-chip:active{ background: rgba(255,255,255,.95); }
 
-  /* 09.12.2026: пример и перевод на карточке темнее и чуть крупнее — легче читать */
-  .flashcard .card-sentence{ color: #2d3748; font-size: 15px; font-weight: 500; }
-  .flashcard .card-sentence-ru{ color: #3b4656; opacity: 1; }
-  .flashcard .sent-hint{ color: var(--ink-soft); font-size: 11px; opacity: .9; }
+  /* 12.12.2026: пример и перевод на карточке крупнее, перевод без курсива — глаза меньше устают */
+  .flashcard .card-sentence{ color: #1f2937; font-size: 20px; font-weight: 500; line-height: 1.5; max-width: 96%; }
+  .flashcard .card-sentence-ru{ color: #374151; font-size: 19px; font-style: normal; font-weight: 400; margin-top: 10px; opacity: 1; }
+  .flashcard .sent-hint{ color: var(--ink-soft); font-size: 13px; opacity: .9; margin-top: 6px; }
+  .flashcard .hint{ font-size: 12px; color: #9a8f6c; }
+  .example-item{ font-family: var(--font-ui); font-size: 16px; line-height: 1.5; }
+  .example-item .example-translation{ font-size: 15px; font-style: normal; color: #374151; }
+  @media (max-width: 520px){
+    .flashcard .card-sentence{ font-size: 18px; }
+    .flashcard .card-sentence-ru{ font-size: 17px; }
+  }
 </style>
 </head>
 <body>
