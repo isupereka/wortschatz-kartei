@@ -85,7 +85,7 @@ window.SHB_DATA = [{"id":"s1t1","title":"Übung 1 · Teil 1","thema":"Bewerbung"
   function renderList() {
     var p = loadP();
     var done = DATA.filter(function (e) { return p[e.id]; }).length;
-    var html = '<div class="shb-top"><button type="button" class="shb-link" data-shb="back">← Назад к карточкам</button>'
+    var html = '<div class="shb-top"><button type="button" class="shb-link" data-shb="back">← Назад</button>'
       + '<span class="shb-prog">Решено: ' + done + ' из ' + DATA.length + '</span></div>'
       + '<h2 class="shb-title">ШБШ · Sprachbausteine</h2>'
       + '<p class="shb-hint">Teil 1 — банк слов, каждое слово один раз. Teil 2 — варианты a, b, c. Extra — 10 пропусков, варианты a–d. Выбери ответы в пропусках и нажми «Prüfen».</p>'
