@@ -757,7 +757,7 @@ function renderHome(){
   return `
     <div class="home-grid">
       <button class="home-tile" id="tileRead"><span class="ht-ic">📖</span><span class="ht-t">Lesen &amp; Sprach&shy;bausteine</span><span class="ht-s">Lesen ${L.done}/${L.total}<br>Sprachbausteine ${S.done}/${S.total}</span></button>
-      <button class="home-tile" id="tileWrite" data-lesen-shelf="schreiben"><span class="ht-ic">✍️</span><span class="ht-t">Schreiben</span><span class="ht-s">Forum ${kindCount(['forum'])} · Briefe ${kindCount(['brief', 'beschwerde', 'andere'])}</span></button>
+      <button class="home-tile" id="tileWrite" data-lesen-shelf="schreiben"><span class="ht-ic">✍️</span><span class="ht-t">Schreiben</span><span class="ht-s">🚂 Satz-Zug · Forum ${kindCount(['forum'])} · Briefe ${kindCount(['brief', 'beschwerde', 'andere'])}</span></button>
       <button class="home-tile" id="tileCards"><span class="ht-ic">🗂</span><span class="ht-t">Karteikarten</span><span class="ht-s">${activeVocab().length} Karten · ${allShelves().length} Themen</span></button>
       <button class="home-tile" id="tileHear" data-lesen-shelf="hoeren"><span class="ht-ic">🎧</span><span class="ht-t">Hören</span><span class="ht-s">Test · ${H.total} Aufgabe</span></button>
     </div>
