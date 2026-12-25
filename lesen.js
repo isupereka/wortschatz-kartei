@@ -41,13 +41,16 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     hoeren: { title: 'Hören', hint: 'Meine Proben: deine Kurs-Aufnahmen (verschlüsselt, nur mit deinem Schlüssel). Test: der Text wird von der Stimme deines Geräts gelesen.',
       sections: [
         { t: 'Meine Proben · privat', h: 'Deine Kurs-Aufnahmen aus den Proben 1–9. Tippe auf einen Teil zum Anhören.', kinds: [], own: true },
-        { t: 'Test', h: 'Telefonat: 3 вопроса — a, b или c. Текст читает немецкий голос твоего телефона; после «Prüfen» смотри Transkript.', kinds: ['hoeren'] }] }
+        { t: 'Test', h: 'Telefonat: 3 вопроса — a, b или c. Текст читает немецкий голос твоего телефона; после «Prüfen» смотри Transkript.', kinds: ['hoeren'] }] },
+    pruefung: { title: 'Prüfungen 1–9', hint: 'Deine 9 Proben als ganze Prüfung: Lesen, Hören, Sprachbausteine, Schreiben. Verschlüsselt – nur mit deinem Schlüssel.',
+      sections: [{ t: 'Prüfungen · privat', h: 'Tippe auf eine Prüfung.', kinds: [], exam: true }] }
   };
   var shelf = 'lesen';
   function kindOf(e) { return e.kind || 'lesen'; }
   function inShelf(e, s) { return SHELF[s].sections.some(function (sec) { return sec.kinds.indexOf(kindOf(e)) >= 0; }); }
   function shelfIdx(s) { var a = []; SHELF[s].sections.forEach(function (sec) { DATA.forEach(function (e, i) { if (sec.kinds.indexOf(kindOf(e)) >= 0) a.push(i); }); }); return a; }  // порядок = как в списке
   window.lesenStats = function (s) {
+    if (s === 'pruefung') return prStats();
     var p = loadP(), ids = shelfIdx(SHELF[s] ? s : 'lesen');
     return { done: ids.filter(function (i) { return p[DATA[i].id]; }).length, total: ids.length };
   };
@@ -273,6 +276,31 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     '#lesen .ha-miss{font-size:16px;color:#374151;margin:0;}',
     '#lesen .ha-hint{font-size:15px;color:#4b5563;margin:8px 0 0;}',
     '#lesen .ow-audio{position:sticky;top:8px;z-index:5;border-radius:28px;box-shadow:0 2px 10px rgba(0,0,0,.18);}',
+    '#lesen .pr-intro{background:#f3ead9;border-radius:8px;padding:8px 12px;margin:0 0 12px;}',
+    '#lesen .pr-intro p{margin:4px 0;font-size:16px;line-height:1.5;color:#374151;}',
+    '#lesen .pr-note{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:8px;padding:8px 12px;font-size:16px;line-height:1.5;color:#78350f;margin:0 0 12px;}',
+    '#lesen .pr-sub{font-family:var(--font-display);font-weight:700;font-size:19px;margin:20px 0 8px;color:var(--ink);}',
+    '#lesen .pr-card{background:#fff;border:1.5px solid var(--paper-line);border-radius:10px;padding:10px 12px;margin:0 0 10px;}',
+    '#lesen .pr-card p{font-size:17px;line-height:1.55;margin:0 0 8px;color:#1f2937;}',
+    '#lesen .pr-card p:last-child{margin-bottom:0;}',
+    '#lesen .pr-ch,#lesen .pr-h{font-weight:700;}',
+    '#lesen .pr-card .pr-mh{font-family:var(--font-mono);font-size:13px;line-height:1.45;color:#4b5563;margin:0 0 2px;}',
+    '#lesen .pr-card .pr-mh1{border-top:1.5px dashed #cabf9c;padding-top:8px;margin-top:12px;}',
+    '#lesen .pr-card .pr-mh1:first-child{border-top:none;padding-top:0;margin-top:0;}',
+    '#lesen .pr-ul{margin:0 0 8px 22px;padding:0;font-size:17px;line-height:1.5;color:#1f2937;}',
+    '#lesen .pr-pers{font-size:17px;line-height:1.5;margin:0 0 6px;color:#1f2937;}',
+    '#lesen .pr-gap{display:inline-block;border:1.5px solid #5b4630;border-radius:6px;padding:0 7px;margin:0 2px;font:700 15px/1.6 var(--font-ui);background:#f3ead9;color:#1f2937;cursor:pointer;}',
+    '#lesen .pr-gap.on{background:#fff;}',
+    '#lesen .pr-gap.ok{border-color:var(--green);background:#dcfce7;}',
+    '#lesen .pr-gap.bad{border-color:var(--red);background:#fee2e2;}',
+    '#lesen .pr-box{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;background:#fffdf7;border:1.5px dashed #cabf9c;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:16px;color:#1f2937;}',
+    '#lesen .pr-pick{display:block;font-size:15px;color:#5b4630;margin-top:2px;}',
+    '#lesen .pr-task{background:#fffdf7;}',
+    '#lesen .pr-buch{display:block;width:100%;text-align:left;margin:10px 0;font-size:16px;line-height:1.4;}',
+    '#lesen .pr-g2{grid-template-columns:1fr 1fr;}',
+    '#lesen .pr-let{display:grid !important;gap:5px;}',
+    '#lesen .ha-row .pr-let .ha-o{min-width:0;padding:10px 0;}',
+    '#lesen .pr-wrap,#lesen .pr-intro,#lesen .pr-note{overflow-wrap:anywhere;}',
     '@media (max-width:520px){#lesen .ls-paper{font-size:18px;padding:13px 14px;} #lesen .ls-mail{font-size:17px;} #lesen .ls-q{padding:12px 12px;} #lesen .ls-qs{font-size:18px;} #lesen .ls-opt{font-size:17px;} #lesen .ls-ta{font-size:17px;}}'
   ].join('\n');
   var st = document.createElement('style');
@@ -331,6 +359,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       + '<h2 class="ls-title">' + esc(S.title) + '</h2>'
       + (S.tabs ? bkTabsHtml(S, tab) : '') + '<p class="ls-hint">' + esc(S.tabs ? bkTabHint(S, tab) : S.hint) + '</p>'
       + S.sections.map(function (sec) {
+          if (sec.exam) return prSecHtml(sec);
           if (sec.own) return owSecHtml(sec);
           if (sec.tab && sec.tab !== tab) return '';
           if (sec.buch) return bkSecHtml(sec);
@@ -1139,11 +1168,11 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       var m = /key=([A-Za-z0-9_-]{40,})/.exec(v) || /^([A-Za-z0-9_-]{40,})$/.exec(v);
       if (!m) { owMsg('Das sieht nicht wie ein Schlüssel aus.', 'warn'); return; }
       try { localStorage.setItem('wk_pkey', m[1]); } catch (err) { /* ignore */ }
-      OW.keyForm = false; OWC.state = ''; OWC.tracks = []; OW.list = null; OW.msg = '';
+      OW.keyForm = false; OWC.state = ''; OWC.tracks = []; OW.list = null; OW.msg = ''; EX.state = ''; EX.data = null;
       renderList();
       return;
     }
-    if (a === 'retry') { OWC.state = ''; OW.list = null; renderList(); return; }
+    if (a === 'retry') { OWC.state = ''; OW.list = null; EX.state = ''; renderList(); return; }
     if (a === 'hcheck') { haCheck(); return; }
     if (a === 'hreset') { HA = { id: HA.id, sel: {}, checked: false, score: '' }; haRender(); return; }
     var id = String(current).indexOf('own:') === 0 ? String(current).slice(4) : '', r = owById(id), au = owAu();
@@ -1394,13 +1423,256 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     window.addEventListener('pointercancel', function (ev) { bkDrop(ev, true); });
   }
 
+  /* ── 📝 Prüfungen 1–9 · privat: Lesen, Lesen und Schreiben, Sprachbausteine, Schreiben (verschlüsselt: p/e.bin) ── */
+  var EX = { state: '', data: null, loading: null, sel: {}, chk: {}, score: {} };
+  var PR_ORDER = ['l1', 'l2', 'l3', 'l4', 'ls', 's1', 's2', 'sf'];
+  var PR_SC = ['l1', 'l2', 'l3', 'l4', 'ls', 's1', 's2'];
+  var PR_T = { l1: 'Lesen Teil 1', l2: 'Lesen Teil 2', l3: 'Lesen Teil 3', l4: 'Lesen Teil 4', ls: 'Lesen und Schreiben',
+    s1: 'Sprachbausteine Teil 1', s2: 'Sprachbausteine Teil 2', sf: 'Schreiben' };
+  var PR_NUM = { l1: '1–5', l2: '6–9', l3: '10–13', l4: '14–18', ls: '19–21', s1: '46–51', s2: '52–57', sf: '58' };
+  function prRes() { try { return JSON.parse(localStorage.getItem('wk_exam_v1') || '{}') || {}; } catch (err) { return {}; } }
+  function prSaveRes(id, ok, tot) { try { var m = prRes(); m[id] = [ok, tot]; localStorage.setItem('wk_exam_v1', JSON.stringify(m)); } catch (err) { /* ignore */ } }
+  function prCls(ok, tot) { return ok === tot ? 'c-ok' : (ok > 0 ? 'c-mid' : 'c-bad'); }
+  function prEx(n) { return EX.data ? EX.data.exams.filter(function (e) { return e.n === +n; })[0] : null; }
+  function prNums(p, k) {
+    if (!p || p.miss) return [];
+    if (k === 's1') return p.gaps || [];
+    if (k === 'l2') { var a = []; (p.blocks || []).forEach(function (b) { b.items.forEach(function (i) { a.push(i.n); }); }); return a; }
+    return (p.items || []).map(function (i) { return i.n; });
+  }
+  function prKeyed(e, k) { return PR_SC.indexOf(k) >= 0 && prNums(e.parts[k], k).some(function (x) { return e.key[x] && e.key[x].slice(-1) !== '?'; }); }
+  function prStats() {
+    var done = Object.keys(prRes()).length, total = 61;
+    if (EX.data) { total = 0; EX.data.exams.forEach(function (e) { PR_SC.forEach(function (k) { if (prKeyed(e, k)) total++; }); }); }
+    return { done: done, total: total };
+  }
+  function prLoad() {
+    if (EX.loading) return EX.loading;
+    if (!owKey()) { EX.state = 'nokey'; return Promise.resolve(); }
+    if (!window.crypto || !crypto.subtle || !window.fetch) { EX.state = 'nocrypto'; return Promise.resolve(); }
+    EX.loading = fetch('p/e.bin', { cache: 'no-cache' }).then(function (r) {
+      if (r.status === 404) { EX.state = 'none'; return null; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      if (!buf) return;
+      return owDecrypt(buf).then(function (plain) { EX.data = JSON.parse(new TextDecoder().decode(plain)); EX.state = 'ok'; },
+        function () { EX.state = 'badkey'; });
+    }).catch(function () { EX.state = 'net'; }).then(function () { EX.loading = null; });
+    return EX.loading;
+  }
+  function prKeyHtml() {
+    var s = EX.state, form = OW.keyForm || s === 'badkey';
+    var t = s === 'nokey' ? '🔑 Für die Prüfungen fehlt der Schlüssel. Öffne einmal deinen Schlüssel-Link auf diesem Gerät.'
+      : s === 'badkey' ? '🔑 Der Schlüssel passt nicht. Öffne den Link noch einmal oder füge den Schlüssel hier ein.'
+      : s === 'net' ? 'Die Prüfungen sind gerade nicht erreichbar (keine Verbindung?).'
+      : s === 'nocrypto' ? 'Dieser Browser kann die Prüfungen nicht entschlüsseln.'
+      : s === 'none' ? 'Die Prüfungen sind noch nicht hochgeladen.' : '';
+    if (!t && !OW.keyForm) return '';
+    return '<div class="ow-key">' + (t ? '<p>' + esc(t) + '</p>' : '')
+      + (s === 'net' ? '<button type="button" class="ls-ghost" data-ow="retry">Erneut versuchen</button>' : '')
+      + (form ? '<div class="ow-keyf"><input type="text" id="ow-keyin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel oder Link einfügen"><button type="button" class="ls-ghost" data-ow="savekey">Speichern</button></div>'
+          : (s === 'nokey' ? '<button type="button" class="ls-link" data-ow="keyform">Schlüssel eingeben</button>' : ''))
+      + '</div>';
+  }
+  function prWait(view) {
+    if (!EX.data && !EX.loading && EX.state === '') prLoad().then(function () { if (isOpen && current === view) show(view); });
+  }
+  function prSecHtml(sec) {
+    prWait('list');
+    var h = '<h3 class="ls-sec">' + esc(sec.t) + '<small>9</small></h3><p class="ls-sech">' + esc(sec.h) + '</p>' + prKeyHtml();
+    if (!EX.data) return h + (EX.state === '' ? '<p class="ls-empty">…</p>' : '');
+    var res = prRes();
+    return h + '<div class="ls-grid">' + EX.data.exams.map(function (e) {
+      var ok = 0, tot = 0, done = 0, all = 0;
+      PR_SC.forEach(function (k) { if (!prKeyed(e, k)) return; all++; var r = res[e.n + ':' + k]; if (r) { done++; ok += r[0]; tot += r[1]; } });
+      return '<button type="button" class="ls-item" data-pr-open="' + e.n + '">' + (done ? '<span class="ls-badge ' + prCls(ok, tot) + '">' + ok + '/' + tot + '</span>' : '')
+        + 'Prüfung ' + e.n + '<small>' + (done ? done + ' von ' + all + ' Teilen geprüft' : 'noch nicht begonnen') + '</small></button>';
+    }).join('') + '</div>';
+  }
+  function prBadge(r) { return r ? '<span class="ls-badge ' + prCls(r[0], r[1]) + '">' + r[0] + '/' + r[1] + '</span>' : ''; }
+  function renderPr(arg) {
+    var a = String(arg).split(':'), n = +a[0], k = a[1];
+    if (!EX.data) {
+      prWait(current);
+      root.innerHTML = '<div class="ls-top"><button type="button" class="ls-link" data-ls="back">← Zurück</button></div>' + (prKeyHtml() || '<p class="ls-empty">…</p>');
+      return;
+    }
+    var e = prEx(n);
+    if (!e) { root.innerHTML = '<div class="ls-top"><button type="button" class="ls-link" data-ls="back">← Zurück</button></div><p class="ls-empty">Diese Prüfung gibt es nicht.</p>'; return; }
+    if (k && e.parts[k]) renderPrPart(e, k); else renderPrEx(e);
+  }
+  function renderPrEx(e) {
+    var n = e.n, res = prRes(), hr = haRes();
+    var SH = { l1: 'Teil 1', l2: 'Teil 2', l3: 'Teil 3', l4: 'Teil 4', ls: 'E-Mail', s1: 'Teil 1', s2: 'Teil 2', sf: 'Forumsbeitrag' };
+    var btn = function (k) {
+      var p = e.parts[k];
+      return '<button type="button" class="ls-item" data-pr-open="' + n + ':' + k + '">' + prBadge(res[n + ':' + k]) + esc(SH[k])
+        + '<small>Aufgabe ' + PR_NUM[k] + (p.miss ? ' · Blatt fehlt' : '') + '</small></button>';
+    };
+    if (OW.list === null) owLoad().then(function () { if (isOpen && current === 'pr:' + n) show(current); });
+    var tr = (OW.list || []).filter(function (r) { return r.probe === n; });
+    var hh = OW.list === null ? '<p class="ls-empty">…</p>' : (tr.length ? '<div class="ls-grid pr-g2">' + tr.map(function (r) {
+      return '<button type="button" class="ls-item" data-ow-open="' + esc(r.id) + '">' + prBadge(hr[r.id]) + '▶ ' + esc(r.label) + '<small>' + (owFmt(r.dur) || '&nbsp;') + '</small></button>';
+    }).join('') + '</div>' : '<p class="ls-empty">Keine Aufnahmen.</p>');
+    root.innerHTML = '<div class="ls-top"><button type="button" class="ls-link" data-ls="back">← Alle Prüfungen</button></div>'
+      + '<h2 class="ls-title">Prüfung ' + n + '</h2>'
+      + '<p class="ls-hint">Tippe auf einen Teil: Antworten wählen → „Prüfen“. Die Lösungen siehst du erst danach.</p>'
+      + '<h3 class="ls-sec">Lesen</h3><div class="ls-grid pr-g2">' + ['l1', 'l2', 'l3', 'l4'].map(btn).join('') + '</div>'
+      + '<h3 class="ls-sec">Hören</h3>' + hh
+      + '<h3 class="ls-sec">Sprachbausteine</h3><div class="ls-grid pr-g2">' + btn('s1') + btn('s2') + '</div>'
+      + '<h3 class="ls-sec">Schreiben</h3><div class="ls-grid pr-g2">' + btn('ls') + btn('sf') + '</div>';
+  }
+  function prParas(lines, gapFn) {
+    var h = '', ul = false;
+    (lines || []).forEach(function (l, i) {
+      var li = /^-\s+/.test(l);
+      if (li && !ul) { h += '<ul class="pr-ul">'; ul = true; }
+      if (!li && ul) { h += '</ul>'; ul = false; }
+      var t = esc(l.replace(/^-\s+/, ''));
+      if (gapFn) t = t.replace(/\[\s*(\d{2})\s*\]/g, function (m, g) { return gapFn(+g); });
+      if (li) { h += '<li>' + t + '</li>'; return; }
+      var cls = '';
+      if (/^(Erhalten|Gesendet)\b/.test(l)) cls = 'pr-mh pr-mh1';
+      else if (/^(Von|An|Betreff|Cc|Datum):/.test(l)) cls = 'pr-mh';
+      else if (/^(TOP \d|Thema [AB]\b|Protokoll$|Tagesordnungspunkte$|Willkommensmappe\b)/.test(l)) cls = 'pr-h';
+      h += '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + t + '</p>';
+    });
+    return h + (ul ? '</ul>' : '');
+  }
+  function prKeyOf(e, x) { var kk = e.key[x] || ''; return { k: kk.replace(/\?$/, ''), u: /\?$/.test(kk) }; }
+  function prBtn(e, id, x, val, label) {
+    var sel = (EX.sel[id] || {})[x], chk = !!EX.chk[id], K = prKeyOf(e, x), cls = 'ha-o';
+    if (sel === val) cls += ' sel';
+    if (chk && K.k) { if (val === K.k) cls += sel === val ? ' ok' : ' sol'; else if (sel === val) cls += K.u ? ' unk' : ' bad'; }
+    return '<button type="button" class="' + cls + '" data-pr-o="' + x + ':' + esc(val) + '">' + label + '</button>';
+  }
+  function prUns(e, x) { var K = prKeyOf(e, x); return K.u ? ' <span class="ha-u">unsicher</span>' : ''; }
+  function prMc(e, id, it) {
+    var opts = it.typ === 'rf' ? [{ k: 'richtig', t: '' }, { k: 'falsch', t: '' }] : it.o;
+    return '<div class="ha-q' + (it.typ === 'rf' ? ' ha-row' : '') + '"><p class="ha-t"><b>' + it.n + '</b> ' + esc(it.t || '') + prUns(e, it.n) + '</p><div class="ha-opts">'
+      + opts.map(function (o) { return prBtn(e, id, it.n, o.k, it.typ === 'rf' ? esc(o.k) : '<b>' + esc(o.k) + ')</b> ' + esc(o.t)); }).join('') + '</div></div>';
+  }
+  function prRow(e, id, x, label, vals, names) {
+    var sel = (EX.sel[id] || {})[x], chk = !!EX.chk[id], K = prKeyOf(e, x), pick = '', sol = '';
+    if (sel) pick = '<span class="pr-pick">→ ' + esc(sel) + (names[sel] ? ' · ' + esc(names[sel]) : '') + '</span>';
+    if (chk && K.k && sel !== K.k) sol = '<p class="ha-sol' + (K.u ? ' warn' : '') + '">Lösung: ' + esc(K.k) + (names[K.k] ? ' – ' + esc(names[K.k]) : '') + (K.u ? ' (unsicher)' : '') + '</p>';
+    var cols = vals.length <= 8 ? vals.length : Math.ceil(vals.length / 2);
+    return '<div class="ha-q ha-row pr-row" id="pr-r-' + x + '"><p class="ha-t"><b>' + x + '</b> ' + label + prUns(e, x) + pick + '</p><div class="ha-opts pr-let" style="grid-template-columns:repeat(' + cols + ',1fr)">'
+      + vals.map(function (v) { return prBtn(e, id, x, v, esc(v)); }).join('') + '</div>' + sol + '</div>';
+  }
+  function prGapFn(e, id, names) {
+    return function (g) {
+      var sel = (EX.sel[id] || {})[g], chk = !!EX.chk[id], K = prKeyOf(e, g), cls = 'pr-gap';
+      if (sel) cls += ' on';
+      if (chk && K.k && !K.u) cls += sel === K.k ? ' ok' : ' bad';
+      return '<button type="button" class="' + cls + '" data-pr-gap="' + g + '">' + g + (sel ? ' · ' + esc(names[sel] || sel) : ' …') + '</button>';
+    };
+  }
+  function prBuch(p) {
+    return (p.buch || []).map(function (b) {
+      var x = typeof bkById === 'function' ? bkById(b) : null;
+      return x ? '<button type="button" class="ls-ghost pr-buch" data-bk-open="' + esc(b) + '">📘 Dein Text im Schreiben-Buch: ' + esc(x.titel) + '</button>' : '';
+    }).join('');
+  }
+  function prBody(e, k) {
+    var p = e.parts[k], id = e.n + ':' + k, h = '', names = {};
+    if (k === 'l1') {
+      p.opts.forEach(function (o) { names[o.k] = o.h; });
+      h += '<p class="pr-sub">Personen</p>' + p.items.map(function (i) { return '<p class="pr-pers"><b>' + i.n + '</b> ' + esc(i.t) + '</p>'; }).join('')
+        + '<p class="pr-sub">Artikel a–' + p.opts[p.opts.length - 1].k + '</p>'
+        + p.opts.map(function (o) { return '<div class="pr-card"><p class="pr-ch"><b>' + o.k + '</b> ' + esc(o.h) + '</p>' + prParas(o.t) + '</div>'; }).join('')
+        + '<p class="pr-sub">Deine Lösungen</p>'
+        + p.items.map(function (i) { return prRow(e, id, i.n, esc(i.t), p.opts.map(function (o) { return o.k; }), names); }).join('');
+    } else if (k === 'l3') {
+      p.opts.forEach(function (o) { names[o.k] = o.h; }); names.x = 'kein passender Tipp';
+      h += '<p class="pr-sub">Fragen</p>' + p.items.map(function (i) { return '<div class="pr-card"><p class="pr-ch"><b>' + i.n + '</b> ' + esc(i.name) + '</p><p>' + esc(i.t) + '</p></div>'; }).join('')
+        + '<p class="pr-sub">' + esc(p.title || 'Tipps') + '</p>'
+        + p.opts.map(function (o) { return '<div class="pr-card"><p class="pr-ch"><b>' + o.k + '</b> ' + esc(o.h) + '</p>' + prParas(o.t) + '</div>'; }).join('')
+        + '<p class="pr-sub">Deine Lösungen</p>'
+        + p.items.map(function (i) { return prRow(e, id, i.n, esc(i.name), p.opts.map(function (o) { return o.k; }).concat(['x']), names); }).join('');
+    } else if (k === 'l2') {
+      h += p.blocks.map(function (b) {
+        return (b.h ? '<p class="pr-sub">' + esc(b.h) + '</p>' : '') + '<div class="pr-card">' + prParas(b.text).replace(/<p>/, '<p class="pr-h">').replace(/<p>/, '<p class="pr-h">') + '</div>'
+          + b.items.map(function (it) { return prMc(e, id, it); }).join('');
+      }).join('');
+    } else if (k === 'l4' || k === 'ls') {
+      h += '<div class="pr-card">' + prParas(p.text) + '</div>' + p.items.map(function (it) { return prMc(e, id, it); }).join('');
+      if (k === 'ls') h += '<p class="pr-sub">Aufgabe 21</p><div class="pr-card pr-task">' + prParas(p.task) + '</div>' + prBuch(p);
+    } else if (k === 's1') {
+      p.box.forEach(function (b) { names[b.k] = b.t; });
+      h += '<div class="pr-card">' + prParas(p.text, prGapFn(e, id, names)) + '</div>'
+        + '<div class="pr-box">' + p.box.map(function (b) { return '<span><b>' + b.k + '</b> ' + esc(b.t) + '</span>'; }).join('') + '</div>'
+        + '<p class="pr-sub">Deine Lösungen</p>'
+        + p.gaps.map(function (g) { return prRow(e, id, g, 'Lücke', p.box.map(function (b) { return b.k; }), names); }).join('');
+    } else if (k === 's2') {
+      var tn = {};
+      p.items.forEach(function (it) { var s = (EX.sel[id] || {})[it.n]; if (s) it.o.forEach(function (o) { if (o.k === s) tn[it.n] = o.t; }); });
+      h += '<div class="pr-card">' + prParas(p.text, function (g) {
+          var sel = (EX.sel[id] || {})[g], chk = !!EX.chk[id], K = prKeyOf(e, g), cls = 'pr-gap' + (sel ? ' on' : '');
+          if (chk && K.k && !K.u) cls += sel === K.k ? ' ok' : ' bad';
+          return '<button type="button" class="' + cls + '" data-pr-gap="' + g + '">' + g + (sel ? ' · ' + esc(tn[g] || sel) : ' …') + '</button>';
+        }) + '</div>'
+        + p.items.map(function (it) { return '<div id="pr-r-' + it.n + '">' + prMc(e, id, it) + '</div>'; }).join('');
+    } else if (k === 'sf') {
+      h += '<p class="pr-sub">Aufgabe 58</p><div class="pr-card pr-task">' + prParas(p.task) + '</div>' + prBuch(p);
+    }
+    if (PR_SC.indexOf(k) >= 0) {
+      var r = prRes()[id];
+      h += '<div class="ls-row"><button type="button" class="ls-check" data-pr="check">Prüfen</button><button type="button" class="ls-ghost" data-pr="reset">Zurücksetzen</button>'
+        + '<span class="ha-score">' + esc(EX.chk[id] ? EX.score[id] || '' : (r ? 'Letztes Ergebnis: ' + r[0] + '/' + r[1] : '')) + '</span></div>';
+    }
+    return h;
+  }
+  function renderPrPart(e, k) {
+    var p = e.parts[k], pos = PR_ORDER.indexOf(k);
+    var h = '<div class="ls-top"><button type="button" class="ls-link" data-ls="back">← Prüfung ' + e.n + '</button><span class="ls-prog">' + (pos + 1) + ' von ' + PR_ORDER.length + '</span></div>'
+      + '<h2 class="ls-title">Prüfung ' + e.n + ' — ' + esc(PR_T[k]) + '</h2>';
+    if (p.miss) h += '<p class="pr-note">Für diesen Teil fehlt das Aufgabenblatt im Material.</p>';
+    else {
+      if (p.intro && p.intro.length) h += '<div class="pr-intro">' + p.intro.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>';
+      if (p.note) h += '<p class="pr-note">⚠ ' + esc(p.note) + '</p>';
+      h += '<div class="pr-wrap">' + prBody(e, k) + '</div>';
+    }
+    h += '<div class="ls-nav"><button type="button" class="ls-ghost" data-pr="prev"' + (pos <= 0 ? ' style="visibility:hidden"' : '') + '>← zurück</button>'
+      + '<button type="button" class="ls-ghost" data-pr="next"' + (pos >= PR_ORDER.length - 1 ? ' style="visibility:hidden"' : '') + '>weiter →</button></div>';
+    root.innerHTML = h;
+  }
+  function prCur() { var a = String(current).indexOf('pr:') === 0 ? String(current).slice(3).split(':') : []; return { e: prEx(a[0]), k: a[1] }; }
+  function prRender() { var c = prCur(), w = root && root.querySelector('.pr-wrap'); if (c.e && c.k && w) w.innerHTML = prBody(c.e, c.k); }
+  function prPick(el) {
+    var c = prCur(); if (!c.e || !c.k) return;
+    var id = c.e.n + ':' + c.k, p = String(el.getAttribute('data-pr-o')).split(':'), x = +p[0], v = p.slice(1).join(':');
+    var S = EX.sel[id] || (EX.sel[id] = {});
+    S[x] = S[x] === v ? undefined : v;
+    if (EX.chk[id]) { EX.chk[id] = false; EX.score[id] = ''; }
+    prRender();
+  }
+  function prAction(a) {
+    var c = prCur(); if (!c.e || !c.k) return;
+    var id = c.e.n + ':' + c.k;
+    if (a === 'check') {
+      var S = EX.sel[id] || {}, ok = 0, tot = 0, uns = 0;
+      prNums(c.e.parts[c.k], c.k).forEach(function (x) { var K = prKeyOf(c.e, x); if (!K.k) return; if (K.u) { uns++; return; } tot++; if (S[x] === K.k) ok++; });
+      EX.chk[id] = true;
+      EX.score[id] = tot ? ok + ' von ' + tot + ' richtig' + (uns ? ' · ' + uns + ' unsicher' : '') : 'Kein Schlüssel für diesen Teil – vergleiche selbst.';
+      if (tot) prSaveRes(id, ok, tot);
+      prRender();
+    } else if (a === 'reset') { EX.sel[id] = {}; EX.chk[id] = false; EX.score[id] = ''; prRender(); }
+    else if (a === 'prev' || a === 'next') {
+      var to = PR_ORDER[PR_ORDER.indexOf(c.k) + (a === 'next' ? 1 : -1)];
+      if (to) { var v = 'pr:' + c.e.n + ':' + to; try { history.replaceState({ lesen: v }, '', '#lesen'); } catch (err) { /* ignore */ } show(v); }
+    }
+  }
+  function prGap(el) { var g = root && root.querySelector('#pr-r-' + el.getAttribute('data-pr-gap')); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+
   function show(view) {
     stopAudio();
     if (zs && String(zs.i) !== String(view)) zs = null;
     current = view;
     owFree();
     if (view !== 'list') OW.msg = '';
-    if (view === 'list') renderList(); else if (String(view).indexOf('own:') === 0) renderOwn(String(view).slice(4)); else if (String(view).indexOf('buch:') === 0) renderBuch(String(view).slice(5)); else renderEx(+view);
+    if (view === 'list') renderList(); else if (String(view).indexOf('own:') === 0) renderOwn(String(view).slice(4)); else if (String(view).indexOf('buch:') === 0) renderBuch(String(view).slice(5)); else if (String(view).indexOf('pr:') === 0) renderPr(String(view).slice(3)); else renderEx(+view);
     try { window.scrollTo(0, 0); } catch (err) { /* ignore */ }
   }
 
@@ -1456,6 +1728,14 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     if (!root || !isOpen || !root.contains(t)) return;
     var item = t.closest('[data-ls-open]');
     if (item) { goTo(+item.getAttribute('data-ls-open')); return; }
+    var pro = t.closest('[data-pr-open]');
+    if (pro) { goTo('pr:' + pro.getAttribute('data-pr-open')); return; }
+    var prp = t.closest('[data-pr-o]');
+    if (prp) { prPick(prp); return; }
+    var prg = t.closest('[data-pr-gap]');
+    if (prg) { prGap(prg); return; }
+    var prb = t.closest('[data-pr]');
+    if (prb) { prAction(prb.getAttribute('data-pr')); return; }
     var owo = t.closest('[data-ow-open]');
     if (owo) { goTo('own:' + owo.getAttribute('data-ow-open')); return; }
     var hao = t.closest('[data-ha]');

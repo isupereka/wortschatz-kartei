@@ -428,6 +428,7 @@
   /* 16.12.2026: главная с 4 плитками, полки тем на экране карточек */
   .home-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:4px 0 16px; }
   .home-tile{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:132px; padding:16px 14px; text-align:left; background:#fffdf7; border:1.5px solid #cabf9c; border-left:6px solid var(--tab); border-radius:10px; cursor:pointer; font-family:var(--font-ui); color:var(--ink); box-shadow:0 3px 0 #d9cfb2; }
+  .home-tile.ht-wide{ grid-column:1 / -1; min-height:0; }
   .home-tile:active{ transform:translateY(2px); box-shadow:0 1px 0 #d9cfb2; }
   .home-tile .ht-ic{ font-size:30px; line-height:1; }
   .home-tile .ht-t{ font-family:var(--font-display); font-size:19px; font-weight:700; line-height:1.2; hyphens:manual; }
@@ -752,10 +753,11 @@ function lsStats(shelf){ return typeof lesenStats === 'function' ? lesenStats(sh
 function kindCount(kinds){ return (window.LESEN_DATA || []).filter(e => kinds.includes(e.kind || 'lesen')).length; }
 
 function renderHome(){
-  const L = lsStats('lesen'), W = lsStats('schreiben'), H = lsStats('hoeren');
+  const L = lsStats('lesen'), W = lsStats('schreiben'), H = lsStats('hoeren'), PR = lsStats('pruefung');
   const S = modStats('wk_shb_v1', window.SHB_DATA);
   return `
     <div class="home-grid">
+      <button class="home-tile ht-wide" id="tileExam" data-lesen-shelf="pruefung"><span class="ht-ic">📝</span><span class="ht-t">Prüfungen 1–9</span><span class="ht-s">Lesen · Hören · Sprachbausteine · Schreiben<br>privat · geprüft: ${PR.done} von ${PR.total} Teilen</span></button>
       <button class="home-tile" id="tileRead"><span class="ht-ic">📖</span><span class="ht-t">Lesen &amp; Sprach&shy;bausteine</span><span class="ht-s">Lesen ${L.done}/${L.total}<br>Sprachbausteine ${S.done}/${S.total}</span></button>
       <button class="home-tile" id="tileWrite" data-lesen-shelf="schreiben"><span class="ht-ic">✍️</span><span class="ht-t">Schreiben</span><span class="ht-s">📘 Schreiben-Buch ${(window.BUCH_DATA || []).length}<br>Ältere Texte ${kindCount(['forum', 'brief', 'beschwerde', 'andere'])}</span></button>
       <button class="home-tile" id="tileCards"><span class="ht-ic">🗂</span><span class="ht-t">Karteikarten</span><span class="ht-s">${activeVocab().length} Karten · ${allShelves().length} Themen</span></button>
