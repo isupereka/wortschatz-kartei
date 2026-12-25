@@ -38,9 +38,9 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
         { t: 'Satz-Zug', h: 'Sätze aus Wagen bauen: Lok = konjugiertes Verb, Farben = Fälle. Antippen oder ziehen.', kinds: ['zug'], tab: 'alt' },
         { t: 'Forumsbeitrag', h: 'Deine Forumsbeiträge + Argumentationsbausteine.', kinds: ['forum'], empty: true, tab: 'alt' },
         { t: 'Briefe', h: 'Antworten auf Beschwerden und andere Briefe (Entschuldigung, Bitte, Preisanfrage). „Übung“ – mit den Aufgaben 19–21.', kinds: ['beschwerde', 'brief', 'andere'], tab: 'alt' }] },
-    hoeren: { title: 'Hören', hint: 'Meine Proben: deine Aufnahmen aus dem Kurs, privat in diesem Browser. Test: der Text wird von der Stimme deines Geräts gelesen.',
+    hoeren: { title: 'Hören', hint: 'Meine Proben: deine Kurs-Aufnahmen (verschlüsselt, nur mit deinem Schlüssel). Test: der Text wird von der Stimme deines Geräts gelesen.',
       sections: [
-        { t: 'Meine Proben · privat', h: 'Nur in diesem Browser gespeichert – nichts wird hochgeladen. Eine neue Datei für denselben Teil ersetzt die alte.', kinds: [], own: true },
+        { t: 'Meine Proben · privat', h: 'Deine Kurs-Aufnahmen aus den Proben 1–9. Tippe auf einen Teil zum Anhören.', kinds: [], own: true },
         { t: 'Test', h: 'Telefonat: 3 вопроса — a, b или c. Текст читает немецкий голос твоего телефона; после «Prüfen» смотри Transkript.', kinds: ['hoeren'] }] }
   };
   var shelf = 'lesen';
@@ -237,6 +237,15 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     '#lesen .bk-det ul{margin:8px 0 0 20px;padding:0;font-size:17px;line-height:1.5;color:#1f2937;}',
     '#lesen .bk-det li{margin:0 0 6px;}',
     '#lesen .bk-src{margin:8px 0 0;font-size:15px;color:#374151;}',
+    '#lesen .ow-rek{display:inline-block;font:700 12px/1.6 var(--font-mono);background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:5px;padding:0 6px;vertical-align:1px;}',
+    '#lesen .ow-reknote{font-size:15px;color:#374151;margin:0 0 6px;line-height:1.5;}',
+    '#lesen .ow-dl{font-size:16px;color:#374151;margin:4px 0 0;min-height:1.3em;}',
+    '#lesen .ow-key{background:#fffbeb;border:1.5px solid #f59e0b;border-radius:8px;padding:10px 12px;margin:0 0 10px;}',
+    '#lesen .ow-key p{margin:0 0 8px;font-size:16px;color:#1f2937;line-height:1.45;}',
+    '#lesen .ow-keyf{display:flex;gap:8px;flex-wrap:wrap;}',
+    '#lesen .ow-keyf input{flex:1 1 200px;min-width:0;font-size:16px;padding:10px;border:1.5px solid #cabf9c;border-radius:8px;background:#fff;}',
+    '#lesen .ow-skr{white-space:pre-wrap;font-family:var(--font-ui);font-size:16px;line-height:1.5;color:#1f2937;margin:8px 0 0;}',
+    '#lesen .ow-small{font-size:14px;}',
     '@media (max-width:520px){#lesen .ls-paper{font-size:18px;padding:13px 14px;} #lesen .ls-mail{font-size:17px;} #lesen .ls-q{padding:12px 12px;} #lesen .ls-qs{font-size:18px;} #lesen .ls-opt{font-size:17px;} #lesen .ls-ta{font-size:17px;}}'
   ].join('\n');
   var st = document.createElement('style');
@@ -769,6 +778,106 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
 
   /* ── Meine Proben · privat: eigene Aufnahmen nur in diesem Browser (IndexedDB). Nichts wird hochgeladen. ── */
   var OW = { db: null, list: null, loading: null, fail: '', msg: '', msgCls: '' }, owUrl = null, OW_DONE = 'wk_own_v1';
+  /* Kurs-Aufnahmen aus p/ (AES-GCM verschlüsselt). Schlüssel kommt einmal per Link #key=… und bleibt nur auf diesem Gerät. */
+  var OWC = { state: '', tracks: [], loading: null, cache: [] };
+  function owGrabKey() {
+    try {
+      var m = /(?:^|[#&])key=([A-Za-z0-9_-]{40,})/.exec(location.hash || '');
+      if (!m) return false;
+      localStorage.setItem('wk_pkey', m[1]);
+      history.replaceState(null, '', location.pathname + location.search);
+      return true;
+    } catch (err) { return false; }
+  }
+  owGrabKey();
+  window.addEventListener('hashchange', function () {
+    if (!owGrabKey()) return;
+    OWC.state = ''; OWC.tracks = []; OW.list = null;
+    if (isOpen && current === 'list' && shelf === 'hoeren') renderList();
+  });
+  function owKey() { try { return localStorage.getItem('wk_pkey') || ''; } catch (err) { return ''; } }
+  function owB64(s) {
+    s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var b = atob(s), u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return u;
+  }
+  function owDecrypt(buf) {
+    var u = new Uint8Array(buf);
+    if (u.length < 31 || u[0] !== 87 || u[1] !== 75 || u[2] !== 49) return Promise.reject(new Error('Format'));
+    var raw;
+    try { raw = owB64(owKey()); } catch (err) { return Promise.reject(err); }
+    return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']).then(function (k) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(3, 15) }, k, u.slice(15));
+    });
+  }
+  function owCloudLoad() {
+    if (OWC.loading) return OWC.loading;
+    if (!owKey()) { OWC.state = 'nokey'; OWC.tracks = []; return Promise.resolve(); }
+    if (!window.crypto || !crypto.subtle || !window.fetch) { OWC.state = 'nocrypto'; OWC.tracks = []; return Promise.resolve(); }
+    OWC.loading = fetch('p/m.bin', { cache: 'no-cache' }).then(function (r) {
+      if (r.status === 404) { OWC.state = 'none'; OWC.tracks = []; return null; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      if (!buf) return;
+      return owDecrypt(buf).then(function (plain) {
+        var m = JSON.parse(new TextDecoder().decode(plain));
+        OWC.tracks = (m.tracks || []).map(function (t) {
+          return { id: t.id, probe: t.probe, label: t.label, order: t.order, name: t.label, dur: t.dur, size: t.size, file: t.file, rek: t.rek || '', skript: t.skript || '', cloud: true };
+        });
+        OWC.state = 'ok';
+      }, function () { OWC.state = 'badkey'; OWC.tracks = []; });
+    }).catch(function () { OWC.state = 'net'; OWC.tracks = []; }).then(function () { OWC.loading = null; });
+    return OWC.loading;
+  }
+  function owMerge(loc) {
+    var ids = loc.map(function (r) { return r.id; });
+    return loc.concat(OWC.tracks.filter(function (t) { return ids.indexOf(t.id) < 0; })).sort(owCmp);
+  }
+  function owDlMsg(id, t) { if (current === 'own:' + id) { var e = root && root.querySelector('.ow-dl'); if (e) e.textContent = t; } }
+  function owFetchTrack(r) {
+    for (var i = 0; i < OWC.cache.length; i++) if (OWC.cache[i].id === r.id) return Promise.resolve(OWC.cache[i].blob);
+    return fetch('p/' + r.file).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var total = +res.headers.get('Content-Length') || r.size || 0;
+      if (!res.body || !res.body.getReader) return res.arrayBuffer();
+      var reader = res.body.getReader(), chunks = [], got = 0;
+      function pump() {
+        return reader.read().then(function (x) {
+          if (x.done) return;
+          chunks.push(x.value); got += x.value.length;
+          if (total) owDlMsg(r.id, 'Lädt … ' + Math.min(99, Math.round(got * 100 / total)) + ' %');
+          return pump();
+        });
+      }
+      return pump().then(function () { var u = new Uint8Array(got), o = 0; chunks.forEach(function (c) { u.set(c, o); o += c.length; }); return u.buffer; });
+    }).then(owDecrypt).then(function (plain) {
+      var blob = new Blob([plain], { type: 'audio/mpeg' });
+      OWC.cache.push({ id: r.id, blob: blob });
+      if (OWC.cache.length > 3) OWC.cache.shift();
+      return blob;
+    });
+  }
+  function owKeyHtml() {
+    var s = OWC.state, form = OW.keyForm || s === 'badkey';
+    var t = s === 'nokey' ? '🔑 Für deine Kurs-Aufnahmen fehlt der Schlüssel. Öffne einmal deinen Schlüssel-Link auf diesem Gerät.'
+      : s === 'badkey' ? '🔑 Der Schlüssel passt nicht. Öffne den Link noch einmal oder füge den Schlüssel hier ein.'
+      : s === 'net' ? 'Die Kurs-Aufnahmen sind gerade nicht erreichbar (keine Verbindung?).'
+      : s === 'nocrypto' ? 'Dieser Browser kann die Kurs-Aufnahmen nicht entschlüsseln.' : '';
+    if (!t && !OW.keyForm) return '';
+    return '<div class="ow-key">' + (t ? '<p>' + esc(t) + '</p>' : '')
+      + (s === 'net' ? '<button type="button" class="ls-ghost" data-ow="retry">Erneut versuchen</button>' : '')
+      + (form ? '<div class="ow-keyf"><input type="text" id="ow-keyin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel oder Link einfügen"><button type="button" class="ls-ghost" data-ow="savekey">Speichern</button></div>'
+          : (s === 'nokey' ? '<button type="button" class="ls-link" data-ow="keyform">Schlüssel eingeben</button>' : ''))
+      + '</div>';
+  }
+  function owRekHtml(r, long) {
+    if (!r.rek) return '';
+    var t = r.rek === 'teil' ? (long ? 'teilweise rekonstruiert' : 'teilw. rekonstr.') : 'rekonstruiert';
+    return '<span class="ow-rek">' + t + '</span>';
+  }
   function owDB() {
     return new Promise(function (res, rej) {
       if (OW.db) { res(OW.db); return; }
@@ -793,11 +902,13 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
   function owCmp(a, b) { return ((a.probe || 999) - (b.probe || 999)) || (a.order - b.order) || String(a.label).localeCompare(String(b.label)); }
   function owLoad() {
     if (OW.loading) return OW.loading;
-    OW.loading = owReq('readonly', function (st) { return st.getAll(); }).then(function (all) {
-      OW.list = (all || []).sort(owCmp); OW.fail = '';
-    }, function (err) {
-      OW.list = []; OW.fail = 'Dieser Browser kann keine Aufnahmen speichern (' + ((err && (err.name || err.message)) || 'Fehler') + '). Bitte Chrome ohne Inkognito-Modus benutzen.';
-    }).then(function () { OW.loading = null; });
+    var loc = [];
+    OW.loading = Promise.all([
+      owReq('readonly', function (st) { return st.getAll(); }).then(function (all) { loc = all || []; OW.fail = ''; }, function (err) {
+        loc = []; OW.fail = 'Eigene Dateien kann dieser Browser nicht speichern (' + ((err && (err.name || err.message)) || 'Fehler') + ').';
+      }),
+      owCloudLoad()
+    ]).then(function () { OW.list = owMerge(loc); OW.loading = null; });
     return OW.loading;
   }
   function owDoneMap() { try { return JSON.parse(localStorage.getItem(OW_DONE) || '{}') || {}; } catch (err) { return {}; } }
@@ -855,9 +966,9 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     if (OW.list === null) owLoad().then(function () { if (isOpen && current === 'list' && shelf === 'hoeren') renderList(); });
     var L = OW.list || [], dm = owDoneMap();
     var h = '<h3 class="ls-sec">' + esc(sec.t) + '<small>' + L.length + '</small></h3><p class="ls-sech">' + esc(sec.h) + '</p>';
+    h += owKeyHtml();
     if (OW.list === null) h += '<p class="ls-empty">…</p>';
-    else if (OW.fail) h += '<p class="ls-empty ow-warn">' + esc(OW.fail) + '</p>';
-    else if (!L.length) h += '<p class="ls-empty">Noch keine Aufnahmen. Tippe auf „+ Aufnahmen laden“ und wähle die MP3-Dateien aus dem Ordner Hören, z. B. Проба3_Hören_Teil1.mp3.</p>';
+    else if (!L.length) h += '<p class="ls-empty">Noch keine Aufnahmen.</p>';
     else {
       var groups = [], byP = {};
       L.forEach(function (r) { var k = r.probe || 0; if (!byP[k]) { byP[k] = []; groups.push(k); } byP[k].push(r); });
@@ -866,11 +977,12 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
         return '<p class="ow-ph">' + esc(owPName(k)) + '<small>' + dn + '/' + g.length + ' gehört' + (tot ? ' · ' + owFmt(tot) : '') + '</small></p><div class="ls-grid ow-grid">'
           + g.map(function (r) {
               return '<button type="button" class="ls-item" data-ow-open="' + esc(r.id) + '">' + (dm[r.id] ? '<span class="ls-badge c-ok">✓</span>' : '')
-                + '▶ ' + esc(r.label) + '<small>' + (owFmt(r.dur) || '&nbsp;') + '</small></button>';
+                + '▶ ' + esc(r.label) + '<small>' + (owFmt(r.dur) || '&nbsp;') + (r.rek ? ' ' + owRekHtml(r) : '') + '</small></button>';
             }).join('') + '</div>';
       }).join('');
     }
-    return h + '<div class="ow-bar"><label class="ls-check ow-load">+ Aufnahmen laden<input type="file" id="ow-file" class="ow-fi" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" multiple></label>'
+    if (OW.fail) h += '<p class="ow-warn ow-small">' + esc(OW.fail) + '</p>';
+    return h + '<div class="ow-bar"><label class="ls-ghost ow-load">+ Eigene Dateien laden<input type="file" id="ow-file" class="ow-fi" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" multiple></label>'
       + (OW.msg ? '<span class="ow-msg ' + esc(OW.msgCls) + '">' + esc(OW.msg) + '</span>' : '') + '</div>';
   }
   function owFree() { if (owUrl) { try { URL.revokeObjectURL(owUrl); } catch (err) { /* ignore */ } owUrl = null; } }
@@ -888,33 +1000,59 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     var top = '<div class="ls-top"><button type="button" class="ls-link" data-ls="list">← Zur Liste</button>';
     if (OW.list === null) { root.innerHTML = top + '</div><p class="ls-empty">…</p>'; owLoad().then(function () { if (current === 'own:' + id) renderOwn(id); }); return; }
     var r = owById(id);
-    if (!r) { root.innerHTML = top + '</div><p class="ls-empty">Diese Aufnahme ist in diesem Browser nicht (mehr) gespeichert.</p>'; return; }
+    if (!r) { root.innerHTML = top + '</div><p class="ls-empty">Diese Aufnahme ist hier nicht (mehr) verfügbar.</p>'; return; }
     var seq = owSeq(r), pos = seq.indexOf(r), done = owDoneMap()[r.id];
     root.innerHTML = top + '<span class="ls-prog">' + (pos + 1) + ' von ' + seq.length + '</span></div>'
       + '<h2 class="ls-title">' + esc(owPName(r.probe)) + ' — ' + esc(r.label) + '</h2>'
-      + '<p class="ls-sub">Datei: ' + esc(r.name) + (r.dur ? ' · ' + owFmt(r.dur) : '') + '</p>'
+      + '<p class="ls-sub">' + (r.cloud ? 'Kurs-Aufnahme' : 'Datei: ' + esc(r.name)) + (r.dur ? ' · ' + owFmt(r.dur) : '') + '</p>'
+      + (r.rek ? '<p class="ow-reknote">' + owRekHtml(r, true) + ' Text neu geschrieben, KI-Stimmen – nicht die Original-Aufnahme.</p>' : '')
       + '<audio class="ow-audio" controls preload="metadata"></audio>'
+      + '<p class="ow-dl">' + (r.cloud ? 'Lädt …' : '') + '</p>'
       + '<div class="ow-ctl"><button type="button" class="ls-check ow-pp" data-ow="pp">▶ Abspielen</button>'
       + '<div class="ow-ctl2"><button type="button" class="ls-ghost" data-ow="rw">⟲ 10 s</button>'
       + '<button type="button" class="ls-ghost" data-ow="ff">10 s ⟳</button>'
       + '<label class="ls-slow"><input type="checkbox" data-ow-slow> langsamer</label></div></div>'
       + '<p class="ow-err"></p>'
       + '<div class="ls-row"><button type="button" class="ls-ghost' + (done ? ' ow-on' : '') + '" data-ow="done">' + (done ? '✓ Gehört' : 'Als gehört markieren') + '</button></div>'
+      + (r.skript ? '<details class="bk-det"><summary>Transkript</summary><pre class="ow-skr">' + esc(r.skript) + '</pre></details>' : '')
       + '<div class="ls-nav"><button type="button" class="ls-ghost" data-ow="prev"' + (pos <= 0 ? ' style="visibility:hidden"' : '') + '>← zurück</button>'
       + '<button type="button" class="ls-ghost" data-ow="next"' + (pos >= seq.length - 1 ? ' style="visibility:hidden"' : '') + '>weiter →</button></div>'
-      + '<p class="ow-delp"><button type="button" class="ls-link ow-del" data-ow="del">Aufnahme aus diesem Browser löschen</button></p>';
+      + (r.cloud ? '' : '<p class="ow-delp"><button type="button" class="ls-link ow-del" data-ow="del">Aufnahme aus diesem Browser löschen</button></p>');
     var au = owAu();
     owFree();
     au.addEventListener('play', owSync);
     au.addEventListener('pause', owSync);
     au.addEventListener('ended', function () { owSync(); owMarkDone(r.id); });
-    au.addEventListener('error', function () { owErr('Diese Datei kann der Browser nicht abspielen. MP3 funktioniert überall.'); });
-    try { owUrl = URL.createObjectURL(r.blob); au.src = owUrl; } catch (err) { owErr('Aufnahme kann nicht geladen werden.'); }
+    au.addEventListener('error', function () { if (au.getAttribute('src')) owErr('Diese Datei kann der Browser nicht abspielen. MP3 funktioniert überall.'); });
+    if (r.cloud) {
+      owFetchTrack(r).then(function (blob) {
+        if (current !== 'own:' + r.id) return;
+        owFree(); owUrl = URL.createObjectURL(blob); au.src = owUrl; owDlMsg(r.id, '');
+      }, function (err) {
+        owDlMsg(r.id, '');
+        if (current === 'own:' + r.id) owErr('Aufnahme konnte nicht geladen werden (' + ((err && (err.name || err.message)) || 'Fehler') + ').');
+      });
+    } else {
+      try { owUrl = URL.createObjectURL(r.blob); au.src = owUrl; } catch (err) { owErr('Aufnahme kann nicht geladen werden.'); }
+    }
   }
   function owAction(a, el) {
+    if (a === 'keyform') { OW.keyForm = true; renderList(); var inp = root.querySelector('#ow-keyin'); if (inp) inp.focus(); return; }
+    if (a === 'savekey') {
+      var v = ((root.querySelector('#ow-keyin') || {}).value || '').trim();
+      var m = /key=([A-Za-z0-9_-]{40,})/.exec(v) || /^([A-Za-z0-9_-]{40,})$/.exec(v);
+      if (!m) { owMsg('Das sieht nicht wie ein Schlüssel aus.', 'warn'); return; }
+      try { localStorage.setItem('wk_pkey', m[1]); } catch (err) { /* ignore */ }
+      OW.keyForm = false; OWC.state = ''; OWC.tracks = []; OW.list = null; OW.msg = '';
+      renderList();
+      return;
+    }
+    if (a === 'retry') { OWC.state = ''; OW.list = null; renderList(); return; }
     var id = String(current).indexOf('own:') === 0 ? String(current).slice(4) : '', r = owById(id), au = owAu();
     if (!r) return;
     if (a === 'pp' && au) {
+      if (!au.getAttribute('src')) { owErr('Einen Moment – die Aufnahme lädt noch.'); return; }
+      owErr('');
       if (au.paused) { owRate(); var pr = au.play(); if (pr && pr.catch) pr.catch(function (err) { owErr('Abspielen nicht möglich (' + ((err && err.name) || err) + ').'); }); }
       else au.pause();
     }
@@ -925,7 +1063,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       var seq = owSeq(r), to = seq[seq.indexOf(r) + (a === 'next' ? 1 : -1)];
       if (to) { try { history.replaceState({ lesen: 'own:' + to.id }, '', '#lesen'); } catch (err) { /* ignore */ } show('own:' + to.id); }
     }
-    else if (a === 'del') {
+    else if (a === 'del' && !r.cloud) {
       if (el.getAttribute('data-arm') !== '1') {
         el.setAttribute('data-arm', '1'); el.textContent = 'Wirklich löschen? Noch einmal tippen.';
         setTimeout(function () { if (el.isConnected) { el.removeAttribute('data-arm'); el.textContent = 'Aufnahme aus diesem Browser löschen'; } }, 4000);
@@ -933,11 +1071,10 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       }
       if (au) au.pause();
       owReq('readwrite', function (st) { return st.delete(id); }).then(function () {
-        OW.list = (OW.list || []).filter(function (x) { return x.id !== id; }); owSetDone(id, false); back();
+        OW.list = null; owSetDone(id, false); back();
       }, function (err) { owErr('Löschen fehlgeschlagen (' + ((err && err.name) || err) + ').'); });
     }
   }
-
   /* ── 📘 Schreiben-Buch: geprüfte Texte (window.BUCH_DATA) · Lesemodus + Satz-Zug (Sätze ordnen). Texte werden 1:1 angezeigt. ── */
   var BUCH = Array.isArray(window.BUCH_DATA) ? window.BUCH_DATA : [];
   var BK_KEY = 'wk_buch_v1', bk = null, bkDrag = null, bkDragMoved = false;
