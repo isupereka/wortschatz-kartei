@@ -246,6 +246,33 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     '#lesen .ow-keyf input{flex:1 1 200px;min-width:0;font-size:16px;padding:10px;border:1.5px solid #cabf9c;border-radius:8px;background:#fff;}',
     '#lesen .ow-skr{white-space:pre-wrap;font-family:var(--font-ui);font-size:16px;line-height:1.5;color:#1f2937;margin:8px 0 0;}',
     '#lesen .ow-small{font-size:14px;}',
+    '#lesen .ha-box{margin:16px 0 8px;padding:12px;background:#fffdf7;border:1.5px solid var(--paper-line);border-radius:10px;}',
+    '#lesen .ha-title{font-family:var(--font-display);font-weight:700;font-size:19px;margin:0 0 4px;color:var(--ink);}',
+    '#lesen .ha-intro{font-size:16px;color:#374151;margin:0 0 10px;line-height:1.5;}',
+    '#lesen .ha-shared{background:rgba(255,255,255,.75);border:1.5px dashed #cabf9c;border-radius:8px;padding:6px 10px;margin:0 0 12px;}',
+    '#lesen .ha-shared p{margin:6px 0;font-size:17px;line-height:1.45;color:#1f2937;}',
+    '#lesen .ha-h{font-family:var(--font-display);font-weight:700;font-size:17px;margin:14px 0 6px;color:var(--ink);}',
+    '#lesen .ha-q{margin:0 0 16px;}',
+    '#lesen .ha-t{font-size:18px;line-height:1.5;margin:0 0 6px;color:#1f2937;}',
+    '#lesen .ha-opts{display:flex;flex-direction:column;gap:6px;}',
+    '#lesen .ha-row .ha-opts{flex-direction:row;flex-wrap:wrap;}',
+    '#lesen .ha-o{text-align:left;background:#fff;border:1.5px solid #cabf9c;border-radius:8px;padding:10px 12px;font-size:17px;line-height:1.4;color:#1f2937;cursor:pointer;font-family:var(--font-ui);}',
+    '#lesen .ha-row .ha-o{min-width:40px;padding:10px 8px;text-align:center;font-weight:700;}',
+    '#lesen .ha-o.sel{border-color:#5b4630;background:#f3ead9;box-shadow:inset 0 0 0 1.5px #5b4630;}',
+    '#lesen .ha-o.ok{border-color:var(--green);background:#dcfce7;box-shadow:none;}',
+    '#lesen .ha-o.bad{border-color:var(--red);background:#fee2e2;box-shadow:none;}',
+    '#lesen .ha-o.sol{border-color:var(--green);border-style:dashed;border-width:2px;}',
+    '#lesen .ha-o.unk{border-color:#f59e0b;background:#fef3c7;}',
+    '#lesen .ha-u{font:700 12px/1.6 var(--font-mono);background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:5px;padding:0 6px;}',
+    '#lesen .ha-in{width:100%;box-sizing:border-box;font-size:17px;padding:10px;border:1.5px solid #cabf9c;border-radius:8px;background:#fff;}',
+    '#lesen .ha-info{font-size:15px;color:#374151;margin:0 0 6px;}',
+    '#lesen .ha-sol{font-size:16px;color:var(--green);font-weight:700;margin:6px 0 0;}',
+    '#lesen .ha-sol.warn{color:#92400e;}',
+    '#lesen .ha-sol.muted{color:#374151;font-weight:400;}',
+    '#lesen .ha-score{font-size:17px;font-weight:700;color:var(--ink);}',
+    '#lesen .ha-miss{font-size:16px;color:#374151;margin:0;}',
+    '#lesen .ha-hint{font-size:15px;color:#4b5563;margin:8px 0 0;}',
+    '#lesen .ow-audio{position:sticky;top:8px;z-index:5;border-radius:28px;box-shadow:0 2px 10px rgba(0,0,0,.18);}',
     '@media (max-width:520px){#lesen .ls-paper{font-size:18px;padding:13px 14px;} #lesen .ls-mail{font-size:17px;} #lesen .ls-q{padding:12px 12px;} #lesen .ls-qs{font-size:18px;} #lesen .ls-opt{font-size:17px;} #lesen .ls-ta{font-size:17px;}}'
   ].join('\n');
   var st = document.createElement('style');
@@ -268,6 +295,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     });
     zBindDrag(root);
     root.addEventListener('change', owChange);
+    root.addEventListener('input', haInput);
     root.addEventListener('change', bkChange);
     bkBindDrag(root);
     root.addEventListener('change', function (ev) {
@@ -825,15 +853,17 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       return owDecrypt(buf).then(function (plain) {
         var m = JSON.parse(new TextDecoder().decode(plain));
         OWC.tracks = (m.tracks || []).map(function (t) {
-          return { id: t.id, probe: t.probe, label: t.label, order: t.order, name: t.label, dur: t.dur, size: t.size, file: t.file, rek: t.rek || '', skript: t.skript || '', cloud: true };
+          return { id: t.id, probe: t.probe, label: t.label, order: t.order, name: t.label, dur: t.dur, size: t.size, file: t.file, rek: t.rek || '', skript: t.skript || '', aufg: t.aufg || null, cloud: true };
         });
         OWC.state = 'ok';
       }, function () { OWC.state = 'badkey'; OWC.tracks = []; });
     }).catch(function () { OWC.state = 'net'; OWC.tracks = []; }).then(function () { OWC.loading = null; });
     return OWC.loading;
   }
+  function owEnrich(r) { var c = OWC.tracks.filter(function (t) { return t.id === r.id; })[0]; if (c) { r.aufg = c.aufg; r.skript = r.skript || c.skript; r.rek = r.rek || c.rek; } return r; }
   function owMerge(loc) {
     var ids = loc.map(function (r) { return r.id; });
+    loc.forEach(owEnrich);
     return loc.concat(OWC.tracks.filter(function (t) { return ids.indexOf(t.id) < 0; })).sort(owCmp);
   }
   function owDlMsg(id, t) { if (current === 'own:' + id) { var e = root && root.querySelector('.ow-dl'); if (e) e.textContent = t; } }
@@ -877,6 +907,71 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     if (!r.rek) return '';
     var t = r.rek === 'teil' ? (long ? 'teilweise rekonstruiert' : 'teilw. rekonstr.') : 'rekonstruiert';
     return '<span class="ow-rek">' + t + '</span>';
+  }
+  /* Hören-Aufgaben unter dem Player (aus dem verschlüsselten Verzeichnis): Antworten antippen → Prüfen → Ergebnis */
+  var HA = { id: null, sel: {}, checked: false, score: '' };
+  function haRes() { try { return JSON.parse(localStorage.getItem('wk_hoer_res_v1') || '{}') || {}; } catch (err) { return {}; } }
+  function haSaveRes(id, ok, tot) { try { var m = haRes(); m[id] = [ok, tot]; localStorage.setItem('wk_hoer_res_v1', JSON.stringify(m)); } catch (err) { /* ignore */ } }
+  function haNorm(s) { return String(s || '').toLowerCase().replace(/[\s.,;:\-\/()]+/g, ''); }
+  function haItems(r) { return r && r.aufg && r.aufg.items ? r.aufg.items.filter(function (it) { return !it.h; }) : []; }
+  function haScorable(it) { return !!(it.key && !it.u); }
+  function haHtml(r) {
+    var A = r.aufg;
+    if (!A) return '';
+    if (A.miss || !haItems(r).length) return '<div class="ha-box"><p class="ha-miss">Für diesen Teil gibt es kein Aufgabenblatt – nur die Aufnahme.</p></div>';
+    if (HA.id !== r.id) HA = { id: r.id, sel: {}, checked: false, score: '' };
+    var h = '<div class="ha-box"><p class="ha-title">Aufgaben ' + esc(haItems(r)[0].n + (haItems(r).length > 1 ? '–' + haItems(r)[haItems(r).length - 1].n : '')) + '</p><p class="ha-intro">' + esc(A.intro || '') + '</p>';
+    if (A.shared && A.shared.length) h += '<div class="ha-shared">' + A.shared.map(function (o) { return '<p><b>' + esc(o.k) + ')</b> ' + esc(o.t) + '</p>'; }).join('') + '</div>';
+    h += A.items.map(function (it) {
+      if (it.h) return '<p class="ha-h">' + esc(it.h) + '</p>';
+      var s = HA.sel[it.n], opts = it.typ === 'rf' ? [{ k: 'richtig', t: '' }, { k: 'falsch', t: '' }]
+        : it.typ === 'match' ? (A.shared || []).map(function (o) { return { k: o.k, t: '' }; }) : (it.o || []);
+      var head = '<p class="ha-t"><b>' + it.n + '</b> ' + esc(it.t || '') + (it.u && it.key ? ' <span class="ha-u">unsicher</span>' : '') + '</p>';
+      if (it.typ === 'note') {
+        var sol = '';
+        if (HA.checked) sol = it.key ? '<p class="ha-sol' + (haScorable(it) && haNorm(s) === haNorm(it.key) ? '' : ' warn') + '">Lösung: ' + esc(it.key) + (it.u ? ' (unsicher)' : '') + '</p>'
+          : '<p class="ha-sol muted">Kein Schlüssel – vergleiche selbst mit der Aufnahme.</p>';
+        return '<div class="ha-q">' + head + (it.info && it.info.length ? '<p class="ha-info">' + esc(it.info.join(' · ')) + '</p>' : '')
+          + '<input type="text" class="ha-in" data-hn="' + it.n + '" autocomplete="off" placeholder="' + esc((it.hint || []).join(' · ') || '…') + '" value="' + esc(s || '') + '">' + sol + '</div>';
+      }
+      return '<div class="ha-q' + (it.typ === 'mc' ? '' : ' ha-row') + '">' + head + '<div class="ha-opts">' + opts.map(function (o) {
+        var cls = 'ha-o';
+        if (s === o.k) cls += ' sel';
+        if (HA.checked && it.key) { if (o.k === it.key) cls += s === o.k ? ' ok' : ' sol'; else if (s === o.k) cls += it.u ? ' unk' : ' bad'; }
+        return '<button type="button" class="' + cls + '" data-ha="' + it.n + ':' + esc(o.k) + '">' + (it.typ === 'mc' ? '<b>' + esc(o.k) + ')</b> ' + esc(o.t) : esc(o.k)) + '</button>';
+      }).join('') + '</div></div>';
+    }).join('');
+    var res = haRes()[r.id];
+    return h + '<div class="ls-row"><button type="button" class="ls-check" data-ow="hcheck">Prüfen</button><button type="button" class="ls-ghost" data-ow="hreset">Zurücksetzen</button>'
+      + '<span class="ha-score">' + esc(HA.checked ? HA.score : (res ? 'Letztes Ergebnis: ' + res[0] + '/' + res[1] : '')) + '</span></div></div>';
+  }
+  function haTransHtml(r) {
+    if (!r.skript) return '';
+    return HA.checked && HA.id === r.id ? '<details class="bk-det"><summary>Transkript</summary><pre class="ow-skr">' + esc(r.skript) + '</pre></details>'
+      : '<p class="ha-hint">Transkript: nach dem Prüfen.</p>';
+  }
+  function haRender() { var r = owById(HA.id), w = root && root.querySelector('.ha-wrap'); if (r && w) w.innerHTML = haHtml(r) + haTransHtml(r); }
+  function haPick(el) {
+    var p = String(el.getAttribute('data-ha')).split(':'), n = +p[0], v = p.slice(1).join(':');
+    HA.sel[n] = HA.sel[n] === v ? undefined : v;
+    if (HA.checked) { HA.checked = false; HA.score = ''; }
+    haRender();
+  }
+  function haInput(ev) { var t = ev.target; if (t && t.classList && t.classList.contains('ha-in')) HA.sel[+t.getAttribute('data-hn')] = t.value; }
+  function haCheck() {
+    var r = owById(HA.id);
+    if (!r) return;
+    var ok = 0, tot = 0, uns = 0;
+    haItems(r).forEach(function (it) {
+      if (!it.key) return;
+      if (it.u) { uns++; return; }
+      tot++;
+      if (it.typ === 'note' ? haNorm(HA.sel[it.n]) === haNorm(it.key) : HA.sel[it.n] === it.key) ok++;
+    });
+    HA.checked = true;
+    HA.score = tot ? ok + ' von ' + tot + ' richtig' + (uns ? ' · ' + uns + ' unsicher' : '') : 'Kein Schlüssel für diesen Teil.';
+    if (tot) haSaveRes(r.id, ok, tot);
+    haRender();
   }
   function owDB() {
     return new Promise(function (res, rej) {
@@ -955,7 +1050,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     }).then(function (recs) {
       return owLoad().then(function () {
         var ids = recs.map(function (r) { return r.id; });
-        OW.list = (OW.list || []).filter(function (x) { return ids.indexOf(x.id) < 0; }).concat(recs).sort(owCmp);
+        OW.list = (OW.list || []).filter(function (x) { return ids.indexOf(x.id) < 0; }).concat(recs.map(owEnrich)).sort(owCmp);
         owMsg('✓ ' + recs.length + (recs.length > 1 ? ' Aufnahmen' : ' Aufnahme') + ' gespeichert.', 'ok');
       });
     }).catch(function (err) {
@@ -964,7 +1059,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
   }
   function owSecHtml(sec) {
     if (OW.list === null) owLoad().then(function () { if (isOpen && current === 'list' && shelf === 'hoeren') renderList(); });
-    var L = OW.list || [], dm = owDoneMap();
+    var L = OW.list || [], dm = owDoneMap(), hr = haRes();
     var h = '<h3 class="ls-sec">' + esc(sec.t) + '<small>' + L.length + '</small></h3><p class="ls-sech">' + esc(sec.h) + '</p>';
     h += owKeyHtml();
     if (OW.list === null) h += '<p class="ls-empty">…</p>';
@@ -976,7 +1071,8 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
         var g = byP[k], tot = g.reduce(function (s, r) { return s + (r.dur || 0); }, 0), dn = g.filter(function (r) { return dm[r.id]; }).length;
         return '<p class="ow-ph">' + esc(owPName(k)) + '<small>' + dn + '/' + g.length + ' gehört' + (tot ? ' · ' + owFmt(tot) : '') + '</small></p><div class="ls-grid ow-grid">'
           + g.map(function (r) {
-              return '<button type="button" class="ls-item" data-ow-open="' + esc(r.id) + '">' + (dm[r.id] ? '<span class="ls-badge c-ok">✓</span>' : '')
+              return '<button type="button" class="ls-item" data-ow-open="' + esc(r.id) + '">' + (dm[r.id] && !hr[r.id] ? '<span class="ls-badge c-ok">✓</span>' : '')
+                + (hr[r.id] ? '<span class="ls-badge ' + (hr[r.id][0] === hr[r.id][1] ? 'c-ok' : (hr[r.id][0] > 0 ? 'c-mid' : 'c-bad')) + '">' + hr[r.id][0] + '/' + hr[r.id][1] + '</span>' : '')
                 + '▶ ' + esc(r.label) + '<small>' + (owFmt(r.dur) || '&nbsp;') + (r.rek ? ' ' + owRekHtml(r) : '') + '</small></button>';
             }).join('') + '</div>';
       }).join('');
@@ -1013,8 +1109,8 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       + '<button type="button" class="ls-ghost" data-ow="ff">10 s ⟳</button>'
       + '<label class="ls-slow"><input type="checkbox" data-ow-slow> langsamer</label></div></div>'
       + '<p class="ow-err"></p>'
+      + '<div class="ha-wrap">' + haHtml(r) + haTransHtml(r) + '</div>'
       + '<div class="ls-row"><button type="button" class="ls-ghost' + (done ? ' ow-on' : '') + '" data-ow="done">' + (done ? '✓ Gehört' : 'Als gehört markieren') + '</button></div>'
-      + (r.skript ? '<details class="bk-det"><summary>Transkript</summary><pre class="ow-skr">' + esc(r.skript) + '</pre></details>' : '')
       + '<div class="ls-nav"><button type="button" class="ls-ghost" data-ow="prev"' + (pos <= 0 ? ' style="visibility:hidden"' : '') + '>← zurück</button>'
       + '<button type="button" class="ls-ghost" data-ow="next"' + (pos >= seq.length - 1 ? ' style="visibility:hidden"' : '') + '>weiter →</button></div>'
       + (r.cloud ? '' : '<p class="ow-delp"><button type="button" class="ls-link ow-del" data-ow="del">Aufnahme aus diesem Browser löschen</button></p>');
@@ -1048,6 +1144,8 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       return;
     }
     if (a === 'retry') { OWC.state = ''; OW.list = null; renderList(); return; }
+    if (a === 'hcheck') { haCheck(); return; }
+    if (a === 'hreset') { HA = { id: HA.id, sel: {}, checked: false, score: '' }; haRender(); return; }
     var id = String(current).indexOf('own:') === 0 ? String(current).slice(4) : '', r = owById(id), au = owAu();
     if (!r) return;
     if (a === 'pp' && au) {
@@ -1360,6 +1458,8 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
     if (item) { goTo(+item.getAttribute('data-ls-open')); return; }
     var owo = t.closest('[data-ow-open]');
     if (owo) { goTo('own:' + owo.getAttribute('data-ow-open')); return; }
+    var hao = t.closest('[data-ha]');
+    if (hao) { haPick(hao); return; }
     var owb = t.closest('[data-ow]');
     if (owb) { owAction(owb.getAttribute('data-ow'), owb); return; }
     var bko = t.closest('[data-bk-open]');
