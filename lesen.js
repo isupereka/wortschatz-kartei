@@ -959,7 +959,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       if (it.typ === 'note') {
         var sol = '';
         if (HA.checked) sol = it.key ? '<p class="ha-sol' + (haScorable(it) && haNorm(s) === haNorm(it.key) ? '' : ' warn') + '">Lösung: ' + esc(it.key) + (it.u ? ' (unsicher)' : '') + '</p>'
-          : '<p class="ha-sol muted">Kein Schlüssel – vergleiche selbst mit der Aufnahme.</p>';
+          : '<p class="ha-sol muted">Ключ не подтверждён.</p>';
         return '<div class="ha-q">' + head + (it.info && it.info.length ? '<p class="ha-info">' + esc(it.info.join(' · ')) + '</p>' : '')
           + '<input type="text" class="ha-in" data-hn="' + it.n + '" autocomplete="off" placeholder="' + esc((it.hint || []).join(' · ') || '…') + '" value="' + esc(s || '') + '">' + sol + '</div>';
       }
@@ -998,7 +998,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       if (it.typ === 'note' ? haNorm(HA.sel[it.n]) === haNorm(it.key) : HA.sel[it.n] === it.key) ok++;
     });
     HA.checked = true;
-    HA.score = tot ? ok + ' von ' + tot + ' richtig' + (uns ? ' · ' + uns + ' unsicher' : '') : 'Kein Schlüssel für diesen Teil.';
+    HA.score = tot ? ok + ' von ' + tot + ' richtig' + (uns ? ' · ' + uns + ' unsicher' : '') : 'Ключ не подтверждён.';
     if (tot) haSaveRes(r.id, ok, tot);
     haRender();
   }
@@ -1442,7 +1442,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
   }
   function prKeyed(e, k) { return PR_SC.indexOf(k) >= 0 && prNums(e.parts[k], k).some(function (x) { return e.key[x] && e.key[x].slice(-1) !== '?'; }); }
   function prStats() {
-    var done = Object.keys(prRes()).length, total = 61;
+    var done = Object.keys(prRes()).length, total = 62;
     if (EX.data) { total = 0; EX.data.exams.forEach(function (e) { PR_SC.forEach(function (k) { if (prKeyed(e, k)) total++; }); }); }
     return { done: done, total: total };
   }
@@ -1655,7 +1655,7 @@ window.BUCH_DATA = [{"id":"B-P1","titel":"B-P1 · E-Mail · Prüfung 1 · McEvoy
       var S = EX.sel[id] || {}, ok = 0, tot = 0, uns = 0;
       prNums(c.e.parts[c.k], c.k).forEach(function (x) { var K = prKeyOf(c.e, x); if (!K.k) return; if (K.u) { uns++; return; } tot++; if (S[x] === K.k) ok++; });
       EX.chk[id] = true;
-      EX.score[id] = tot ? ok + ' von ' + tot + ' richtig' + (uns ? ' · ' + uns + ' unsicher' : '') : 'Kein Schlüssel für diesen Teil – vergleiche selbst.';
+      EX.score[id] = tot ? ok + ' von ' + tot + ' richtig' + (uns ? ' · ' + uns + ' unsicher' : '') : 'Ключ не подтверждён.';
       if (tot) prSaveRes(id, ok, tot);
       prRender();
     } else if (a === 'reset') { EX.sel[id] = {}; EX.chk[id] = false; EX.score[id] = ''; prRender(); }
